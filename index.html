@@ -989,9 +989,20 @@
   @keyframes mp-home-breathe{ 0%,100%{ opacity:.5; } 50%{ opacity:1; } }
 
   /* 아래쪽 작은 버튼 셋. 홈에서만 쓰는 자리라 머리글에서는 뺐다. */
-  .mp-home-actions{
+  .mp-home-bottom{
     position:absolute; left:0; right:0; bottom:calc(22px + env(safe-area-inset-bottom));
-    display:flex; justify-content:center; gap:8px; padding:0 16px;
+    display:flex; flex-direction:column; align-items:center; gap:10px; padding:0 16px;
+  }
+  .mp-home-actions{ display:flex; justify-content:center; gap:8px; }
+  /* 개인 탭이 잠겨 있으면 내보내기·가져오기가 숨는다. 버튼만 조용히 사라지면
+     고장난 것처럼 보이므로, 왜 없는지와 어디서 푸는지를 같이 적는다. */
+  .mp-home-lock{
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    text-align:center;
+  }
+  .mp-home-lock[hidden]{ display:none; }
+  .mp-home-lock-text{
+    font-size:.72rem; line-height:1.4; color:rgba(255,255,255,.72);
   }
   .mp-home-btn{
     font-family:var(--font-ui); font-size:.74rem; font-weight:700;
@@ -1034,10 +1045,16 @@
       <div class="mp-home-date" id="mp-home-date"></div>
       <div class="mp-home-enter">화면을 누르면 가계부로 들어가요</div>
     </div>
-    <div class="mp-home-actions">
-      <button class="mp-home-btn" id="mp-home-sync" data-action="toggle-sync-panel" type="button">동기화</button>
-      <button class="mp-home-btn" id="mp-home-export" data-action="export-data" type="button">내보내기</button>
-      <button class="mp-home-btn" id="mp-home-import" data-action="trigger-import" type="button">가져오기</button>
+    <div class="mp-home-bottom">
+      <div class="mp-home-lock" id="mp-home-lock" hidden>
+        <span class="mp-home-lock-text">🔒 개인 탭이 잠겨 있어요<br>잠금을 풀면 내보내기·가져오기를 쓸 수 있어요</span>
+        <button class="mp-home-btn" data-action="home-unlock" type="button">잠금 풀기</button>
+      </div>
+      <div class="mp-home-actions">
+        <button class="mp-home-btn" id="mp-home-sync" data-action="toggle-sync-panel" type="button">동기화</button>
+        <button class="mp-home-btn" id="mp-home-export" data-action="export-data" type="button">내보내기</button>
+        <button class="mp-home-btn" id="mp-home-import" data-action="trigger-import" type="button">가져오기</button>
+      </div>
     </div>
   </section>
   <main class="mp-main" id="mp-main"></main>
@@ -3143,6 +3160,10 @@
       var b = document.getElementById(id);
       if(b) b.hidden = impHidden;
     });
+    // 홈에서는 이 둘이 사라지면 그 자리가 텅 빈다. 왜 없는지 적어 주고 푸는 길을 낸다.
+    // 안내 화면이 떠 있는 동안은 가져오기가 열려 있으므로 안내 줄도 필요 없다.
+    var lockRow = document.getElementById("mp-home-lock");
+    if(lockRow) lockRow.hidden = !personalLocked() || errorScreenShowing;
   }
 
   function sha256Hex(text){
@@ -4680,12 +4701,27 @@
       syncHomeVisibility();
       return;
     }
+    // 홈의 '잠금 풀기'. 개인 탭으로 들어가면 잠금 화면이 뜨고, 거기서 비밀번호를 넣는다.
+    // 탭을 옮기는 절차는 탭바를 누를 때와 똑같이 밟는다 — 보고 있던 달 기억까지 같다.
+    if(action === "home-unlock"){
+      uiFlags.homeShowing = false;
+      if(state.activeTab !== "personal"){
+        commitPendingAll();
+        if(MONTH_TABS.indexOf(state.activeTab) >= 0) state.monthByTab[state.activeTab] = state.currentMonth;
+        state.activeTab = "personal";
+        saveState();
+      }
+      render();
+      focusPersonalLockInput();
+      return;
+    }
     if(action === "go-home"){
       // 치던 값을 먼저 저장한다. 탭을 옮길 때와 같다 — 이걸 빼면 숫자를 고치다
       // 홈을 누른 순간 그 값이 사라진다.
       commitPendingAll();
       saveState();
       uiFlags.homeShowing = true;
+      syncBackupButtonsHidden();
       syncHomeVisibility();
       return;
     }
