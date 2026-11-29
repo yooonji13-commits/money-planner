@@ -911,6 +911,96 @@
   }
   .mp-notice.show{ opacity:1; transform:translate(-50%, 0); }
 
+  /* ---------- 홈 화면 ----------
+     앱을 열면 가장 먼저 나오는 자리. 화면을 누르면 가계부로 들어간다.
+     z-index는 15다 — 머리글(5)과 탭바(10) 위를 덮되, 팝업(20)과 알림(60) 아래에 둔다.
+     그래야 홈에서 동기화를 눌렀을 때 그 창이 홈 위로 올라온다. */
+  .mp-home{
+    position:fixed; inset:0; z-index:15; overflow:hidden;
+    background:linear-gradient(170deg, #0B1B3A 0%, #15336B 48%, #1E4FA3 100%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:max(24px, env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+    overscroll-behavior:none; cursor:pointer; -webkit-tap-highlight-color:transparent;
+  }
+  .mp-home[hidden]{ display:none; }
+  /* 하늘에서 돈이 떨어지는 자리. 글자 뒤에 깔리고 손짓을 가로채지 않는다. */
+  .mp-home-sky{ position:absolute; inset:0; pointer-events:none; }
+  .mp-home-bill{
+    position:absolute; top:-14vh; will-change:transform; opacity:.5;
+    animation-name:mp-home-fall; animation-timing-function:linear; animation-iteration-count:infinite;
+  }
+  /* 아래로 떨어지면서 좌우로 흔들린다. 지폐 자체는 안쪽에서 따로 돈다 —
+     한 요소에 둘을 같이 넣으면 transform이 서로 덮어쓴다. */
+  @keyframes mp-home-fall{
+    from{ transform:translate3d(0, 0, 0); }
+    to{ transform:translate3d(14px, 124vh, 0); }
+  }
+  .mp-home-bill i{
+    display:block; font-style:normal; line-height:1;
+    animation:mp-home-spin 3.2s ease-in-out infinite;
+  }
+  @keyframes mp-home-spin{
+    0%,100%{ transform:rotate(-16deg); }
+    50%{ transform:rotate(16deg); }
+  }
+
+  .mp-home-inner{ position:relative; display:flex; flex-direction:column; align-items:center; gap:18px; }
+
+  /* 플래카드. 양 끝을 줄로 매단 모양이라 가운데가 살짝 처지고 천천히 흔들린다. */
+  .mp-home-banner{
+    position:relative; width:min(300px, 86vw);
+    padding:22px 18px 24px; border-radius:6px;
+    background:linear-gradient(175deg, #E8262F 0%, #C3121B 100%);
+    box-shadow:0 14px 30px rgba(0,0,0,.34);
+    text-align:center; color:#FFFFFF;
+    transform-origin:top center;
+    animation:mp-home-sway 4.4s ease-in-out infinite;
+  }
+  @keyframes mp-home-sway{
+    0%,100%{ transform:rotate(-1.1deg); }
+    50%{ transform:rotate(1.1deg); }
+  }
+  /* 양쪽 모서리에서 위로 뻗은 줄 */
+  .mp-home-rope{
+    position:absolute; top:-26px; width:2px; height:28px;
+    background:rgba(255,255,255,.5);
+  }
+  .mp-home-rope.l{ left:14px; transform:rotate(12deg); transform-origin:bottom; }
+  .mp-home-rope.r{ right:14px; transform:rotate(-12deg); transform-origin:bottom; }
+  /* 플래카드 안쪽 테두리 — 천에 박음질한 선처럼 보이게 한다 */
+  .mp-home-banner::after{
+    content:""; position:absolute; inset:7px; border:1px dashed rgba(255,255,255,.42);
+    border-radius:3px; pointer-events:none;
+  }
+  .mp-home-banner-sub{
+    font-size:.7rem; font-weight:800; letter-spacing:.22em;
+    color:rgba(255,255,255,.82); margin-bottom:6px;
+  }
+  .mp-home-banner-main{
+    font-size:1.65rem; font-weight:800; line-height:1.3; letter-spacing:-0.02em;
+    text-shadow:0 2px 6px rgba(0,0,0,.28);
+  }
+
+  .mp-home-date{ font-size:.82rem; font-weight:700; color:rgba(255,255,255,.9); }
+  .mp-home-enter{
+    font-size:.76rem; font-weight:600; color:#FFFFFF;
+    animation:mp-home-breathe 2.6s ease-in-out infinite;
+  }
+  @keyframes mp-home-breathe{ 0%,100%{ opacity:.5; } 50%{ opacity:1; } }
+
+  /* 아래쪽 작은 버튼 셋. 홈에서만 쓰는 자리라 머리글에서는 뺐다. */
+  .mp-home-actions{
+    position:absolute; left:0; right:0; bottom:calc(22px + env(safe-area-inset-bottom));
+    display:flex; justify-content:center; gap:8px; padding:0 16px;
+  }
+  .mp-home-btn{
+    font-family:var(--font-ui); font-size:.74rem; font-weight:700;
+    padding:7px 13px; border-radius:999px; cursor:pointer;
+    color:rgba(255,255,255,.92); background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.26);
+  }
+  .mp-home-btn[hidden]{ display:none; }
+
   ::-webkit-scrollbar{ width:0; height:0; }
 </style>
 </head>
@@ -919,9 +1009,7 @@
   <header class="mp-header" id="mp-header">
     <div class="mp-date" id="mp-headerdate"></div>
     <div class="mp-header-actions">
-      <button class="mp-reset-btn" id="mp-sync-btn" data-action="toggle-sync-panel" type="button">동기화</button>
-      <button class="mp-reset-btn" id="mp-export-btn" data-action="export-data" type="button">내보내기</button>
-      <button class="mp-reset-btn" id="mp-import-btn" data-action="trigger-import" type="button">가져오기</button>
+      <button class="mp-reset-btn" id="mp-home-btn" data-action="go-home" type="button">홈</button>
       <button class="mp-reset-btn" id="mp-calc-btn" data-action="toggle-calculator" type="button">계산기</button>
       <button class="mp-reset-btn" id="mp-lf-btn" data-action="toggle-fixed-items" type="button">고정내역</button>
     </div>
@@ -931,6 +1019,27 @@
   <div id="mp-password-panel"></div>
   <div id="mp-calculator-panel"></div>
   <div id="mp-fixed-panel"></div>
+  <!-- 홈 화면. 앱을 열면 이것이 먼저 보이고, 누르면 가계부로 들어간다.
+       동기화·내보내기·가져오기는 여기에만 둔다 — 자주 쓰는 동작이 아니라서
+       다섯 탭의 머리글을 차지할 이유가 없다. -->
+  <section class="mp-home" id="mp-home" data-action="enter-app" hidden>
+    <div class="mp-home-sky" id="mp-home-sky" aria-hidden="true"></div>
+    <div class="mp-home-inner">
+      <div class="mp-home-banner">
+        <span class="mp-home-rope l"></span>
+        <span class="mp-home-rope r"></span>
+        <div class="mp-home-banner-sub" id="mp-home-year"></div>
+        <div class="mp-home-banner-main">로또 1등<br>당첨 기원</div>
+      </div>
+      <div class="mp-home-date" id="mp-home-date"></div>
+      <div class="mp-home-enter">화면을 누르면 가계부로 들어가요</div>
+    </div>
+    <div class="mp-home-actions">
+      <button class="mp-home-btn" id="mp-home-sync" data-action="toggle-sync-panel" type="button">동기화</button>
+      <button class="mp-home-btn" id="mp-home-export" data-action="export-data" type="button">내보내기</button>
+      <button class="mp-home-btn" id="mp-home-import" data-action="trigger-import" type="button">가져오기</button>
+    </div>
+  </section>
   <main class="mp-main" id="mp-main"></main>
   <nav class="mp-tabbar">
     <button class="mp-tab" data-tab="personal">
@@ -1547,7 +1656,7 @@
       var title = brokenByRender ? "화면을 여는 중 문제가 생겼어요" : "저장된 내용을 읽지 못했어요";
       var desc = brokenByRender
         ? "이 기기에 저장된 기록은 그대로 남아 있어요. 아래 내보내기로 파일에 담아두면 안전해요. 그다음 다시 시도를 눌러보세요."
-        : "저장된 내용이 깨져 있어서 가계부를 열지 못했어요. 원래 내용은 지우지 않고 그대로 두었고, 이 상태에서는 아무것도 저장하거나 동기화하지 않아요. 먼저 아래 내보내기로 저장된 원문을 파일에 담아두세요. 그다음 쓸 만한 백업 파일이 있으면 맨 위의 가져오기로 되살릴 수 있어요.";
+        : "저장된 내용이 깨져 있어서 가계부를 열지 못했어요. 원래 내용은 지우지 않고 그대로 두었고, 이 상태에서는 아무것도 저장하거나 동기화하지 않아요. 먼저 아래 내보내기로 저장된 원문을 파일에 담아두세요. 그다음 쓸 만한 백업 파일이 있으면 아래 가져오기로 되살릴 수 있어요.";
 
       // 뒤에 헤더와 탭바가 어중간하게 남지 않도록 같이 정리한다.
       if(headerDate) headerDate.textContent = new Date().toLocaleDateString("ko-KR", { year:"numeric", month:"long", day:"numeric", weekday:"short" });
@@ -1561,6 +1670,9 @@
       // 원문을 살려준다.
       errorScreenShowing = true;
       syncBackupButtonsHidden();
+      // 홈이 이 화면을 덮으면 되살릴 길이 가려진다. 홈을 내리고 그 아래를 보여준다.
+      if(uiFlags) uiFlags.homeShowing = false;
+      syncHomeVisibility();
       if(uiFlags) uiFlags.showFixedItems = false;
       var fixedPanelErr = document.getElementById("mp-fixed-panel");
       if(fixedPanelErr) fixedPanelErr.innerHTML = "";
@@ -1575,6 +1687,7 @@
         '<p class="mp-error-desc">' + esc(desc) + '</p>' +
         '<div class="mp-error-actions">' +
           '<button type="button" class="mp-btn block" data-action="export-storage-raw">내보내기</button>' +
+          '<button type="button" class="mp-btn ghost block" data-action="trigger-import">가져오기</button>' +
           '<button type="button" class="mp-btn ghost block" data-action="retry-render">다시 시도</button>' +
         '</div>' +
       '</section>';
@@ -2927,7 +3040,7 @@
   var main = document.getElementById("mp-main");
   var headerDate = document.getElementById("mp-headerdate");
 
-  var uiFlags = { expandedAccounts:{}, showAddAccount:false, editingSettings:{}, showMonthPicker:false, logSortOrder:"desc", trashOpen:{}, livingSortOrder:"desc", showAddLoan:false, expandedLoans:{}, editingLoanSettings:{}, savingsExpanded:false, showSync:false, syncJoinError:"", showPasswordSetup:false, passwordModalMode:null, passwordError:"", utilityChartField:"total", utilityBreakdownMk:"", showUtilityForm:false, showCalculator:false, showFixedItems:false, fixedGroupOpen:{}, lastFixedCategory:"", lastFixedMonth:0, savingsUsedOpen:false, lastSavingsTxCategory:"" };
+  var uiFlags = { expandedAccounts:{}, showAddAccount:false, editingSettings:{}, showMonthPicker:false, logSortOrder:"desc", trashOpen:{}, livingSortOrder:"desc", showAddLoan:false, expandedLoans:{}, editingLoanSettings:{}, savingsExpanded:false, showSync:false, syncJoinError:"", showPasswordSetup:false, passwordModalMode:null, passwordError:"", utilityChartField:"total", utilityBreakdownMk:"", showUtilityForm:false, showCalculator:false, showFixedItems:false, fixedGroupOpen:{}, lastFixedCategory:"", lastFixedMonth:0, savingsUsedOpen:false, lastSavingsTxCategory:"", homeShowing:true };
   var personalUnlocked = false;
 
   // 개인 탭에서 비밀번호를 아직 안 푼 상태(잠금 화면)인지.
@@ -2961,13 +3074,75 @@
   function importUnlocked(){
     return !personalLocked() || errorScreenShowing;
   }
+  // ---------- 홈 화면 ----------
+  //
+  // 앱을 열면 홈부터 보인다. 화면을 누르면 가계부로 들어가고, 머리글의 '홈'으로 돌아온다.
+  // 어디까지나 화면 상태라 저장하지 않는다 — 다시 열면 다시 홈이다.
+  //
+  // 홈은 position:fixed로 전체를 덮는다. 뒤의 탭 화면을 지우지 않으므로, 들어갈 때
+  // 다시 그릴 필요가 없다.
+  function syncHomeVisibility(){
+    var home = document.getElementById("mp-home");
+    if(!home) return;
+    home.hidden = !uiFlags.homeShowing;
+    // 머리글의 '홈'은 홈이 떠 있을 때 숨긴다. 안내 화면에서도 숨긴다 — 그 화면에
+    // 되살리는 길이 있는데 홈이 덮어 버리면 안 된다.
+    var homeBtn = document.getElementById("mp-home-btn");
+    if(homeBtn) homeBtn.hidden = uiFlags.homeShowing || errorScreenShowing;
+    if(!uiFlags.homeShowing) return;
+    var dateEl = document.getElementById("mp-home-date");
+    if(dateEl){
+      dateEl.textContent = new Date().toLocaleDateString("ko-KR", { year:"numeric", month:"long", day:"numeric", weekday:"short" });
+    }
+    // 플래카드 작은 글씨는 올해다. 날짜 줄과 겹치지 않게 해만 적는다.
+    var yearEl = document.getElementById("mp-home-year");
+    if(yearEl) yearEl.textContent = todayISO.slice(0, 4) + "년";
+  }
+
+  // 하늘에서 떨어지는 돈. 한 번만 만들고 CSS 애니메이션에 맡긴다 —
+  // 매 프레임 자바스크립트로 움직이면 아이폰에서 버거워진다.
+  //
+  // 지폐마다 가로 자리·크기·속도·시작 시각을 조금씩 다르게 줘야 비처럼 보인다.
+  // 시작 시각을 음수로 주면 앱을 연 순간부터 이미 떨어지는 중인 것들이 있다 —
+  // 안 그러면 처음 몇 초 동안 하늘이 비어 있다.
+  var HOME_BILLS = 14;
+  function buildHomeSky(){
+    var sky = document.getElementById("mp-home-sky");
+    if(!sky || sky.childElementCount) return;
+    var faces = ["💵", "💸", "🪙", "💰"];
+    var html = "";
+    for(var i = 0; i < HOME_BILLS; i++){
+      // 가로로 고르게 펴고 칸 안에서만 흔든다. 오른쪽 끝에 몰리면 가로 스크롤이 생긴다.
+      var left = Math.round((i + 0.5) * (84 / HOME_BILLS) + (i % 3) * 2);
+      var size = 15 + (i % 4) * 5;
+      var dur = 7 + (i % 5) * 1.6;
+      var delay = -(i * 1.37) % dur;
+      html += '<span class="mp-home-bill" style="' +
+        'left:' + left + '%;' +
+        'font-size:' + size + 'px;' +
+        'animation-duration:' + dur.toFixed(2) + 's;' +
+        'animation-delay:' + delay.toFixed(2) + 's;">' +
+        '<i style="animation-duration:' + (2.4 + (i % 4) * 0.7).toFixed(2) + 's;">' +
+        faces[i % faces.length] + '</i></span>';
+    }
+    sky.innerHTML = html;
+  }
+
   function syncBackupButtonsHidden(){
     // 내보내기는 내용이 밖으로 나가는 동작이라 잠긴 동안에는 예외 없이 막는다. 안내 화면에는
     // 원문을 그대로 내려받는 자체 내보내기(export-storage-raw)가 있어 되살릴 길은 남는다.
-    var expBtn = document.getElementById("mp-export-btn");
-    if(expBtn) expBtn.hidden = personalLocked();
-    var impBtn = document.getElementById("mp-import-btn");
-    if(impBtn) impBtn.hidden = !importUnlocked();
+    // 같은 버튼이 홈에도 있다. **두 자리 모두 숨겨야** 잠금이 뜻을 가진다 —
+    // 한쪽만 숨기면 다른 쪽으로 그대로 내보낼 수 있다.
+    var expHidden = personalLocked();
+    var impHidden = !importUnlocked();
+    ["mp-export-btn", "mp-home-export"].forEach(function(id){
+      var b = document.getElementById(id);
+      if(b) b.hidden = expHidden;
+    });
+    ["mp-import-btn", "mp-home-import"].forEach(function(id){
+      var b = document.getElementById(id);
+      if(b) b.hidden = impHidden;
+    });
   }
 
   function sha256Hex(text){
@@ -3566,6 +3741,7 @@
       if(hideLfBtn && uiFlags.showFixedItems) uiFlags.showFixedItems = false;
     }
     syncBackupButtonsHidden();
+    syncHomeVisibility();
     // 고정내역은 탭마다 목록이 다르므로, 열려있는 동안 탭/데이터가 바뀌면 다시 그린다.
     // 단, 그 안의 입력칸을 쓰고 있는 중이면 건드리지 않는다(포커스가 빠지기 때문).
     var fixedPanelEl = document.getElementById("mp-fixed-panel");
@@ -4497,6 +4673,22 @@
       if(!confirm(confirmText)) return;
     }
 
+    // 홈 화면을 누르면 가계부로 들어간다. 홈 위의 작은 버튼들은 자기 동작이 먼저
+    // 잡히므로(closest) 여기로 오지 않는다.
+    if(action === "enter-app"){
+      uiFlags.homeShowing = false;
+      syncHomeVisibility();
+      return;
+    }
+    if(action === "go-home"){
+      // 치던 값을 먼저 저장한다. 탭을 옮길 때와 같다 — 이걸 빼면 숫자를 고치다
+      // 홈을 누른 순간 그 값이 사라진다.
+      commitPendingAll();
+      saveState();
+      uiFlags.homeShowing = true;
+      syncHomeVisibility();
+      return;
+    }
     if(action === "toggle-sync-panel"){
       uiFlags.showSync = !uiFlags.showSync;
       uiFlags.syncJoinError = "";
@@ -5051,6 +5243,9 @@
     swallowNextClick = false;
     swipeStart = null;
     if(!e.touches || e.touches.length !== 1) return;
+    // 홈이 떠 있는 동안은 쓸기를 잡지 않는다. 뒤로가기는 홈 뒤에 가려진 화면을 건드리므로,
+    // 보이지도 않는 카드가 접히는 일이 생긴다.
+    if(uiFlags.homeShowing) return;
     var el = e.target;
     // 글자를 고르거나 커서를 옮기는 자리에서는 잡지 않는다.
     if(el && el.closest && el.closest("input,textarea,select")) return;
@@ -5837,6 +6032,9 @@
       });
   }
 
+  // 떨어지는 돈은 한 번만 만든다. render()마다 만들면 그릴 때마다 애니메이션이 처음부터
+  // 다시 시작해서 뚝뚝 끊겨 보인다.
+  buildHomeSky();
   render();
   if(pendingTrashPurgeNotice){
     showNotice("휴지통에서 " + TRASH_KEEP_DAYS + "일 지난 " + pendingTrashPurgeNotice + "건을 영영 지웠어요.");
