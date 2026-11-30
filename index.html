@@ -914,101 +914,91 @@
   /* ---------- 홈 화면 ----------
      앱을 열면 가장 먼저 나오는 자리. 화면을 누르면 가계부로 들어간다.
      z-index는 15다 — 머리글(5)과 탭바(10) 위를 덮되, 팝업(20)과 알림(60) 아래에 둔다.
-     그래야 홈에서 동기화를 눌렀을 때 그 창이 홈 위로 올라온다. */
+     그래야 홈에서 동기화를 눌렀을 때 그 창이 홈 위로 올라온다.
+
+     그림은 전부 인라인 SVG다. 파일 하나를 지키려고 바깥 이미지를 쓰지 않는다. */
   .mp-home{
     position:fixed; inset:0; z-index:15; overflow:hidden;
-    background:linear-gradient(170deg, #0B1B3A 0%, #15336B 48%, #1E4FA3 100%);
+    background:#C6DED5;
     display:flex; flex-direction:column; align-items:center; justify-content:center;
-    padding:max(24px, env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+    gap:10px;
+    padding:max(20px, env(safe-area-inset-top)) 12px calc(84px + env(safe-area-inset-bottom));
     overscroll-behavior:none; cursor:pointer; -webkit-tap-highlight-color:transparent;
   }
   .mp-home[hidden]{ display:none; }
-  /* 하늘에서 돈이 떨어지는 자리. 글자 뒤에 깔리고 손짓을 가로채지 않는다. */
-  .mp-home-sky{ position:absolute; inset:0; pointer-events:none; }
-  .mp-home-bill{
-    position:absolute; top:-14vh; will-change:transform; opacity:.5;
-    animation-name:mp-home-fall; animation-timing-function:linear; animation-iteration-count:infinite;
+
+  /* 배경에 떠 있는 옅은 동그라미들 */
+  .mp-home-bubble{
+    position:absolute; border-radius:50%; pointer-events:none;
+    background:rgba(255,255,255,.4);
+    animation:mp-home-bob 6s ease-in-out infinite;
   }
-  /* 아래로 떨어지면서 좌우로 흔들린다. 지폐 자체는 안쪽에서 따로 돈다 —
-     한 요소에 둘을 같이 넣으면 transform이 서로 덮어쓴다. */
-  @keyframes mp-home-fall{
-    from{ transform:translate3d(0, 0, 0); }
-    to{ transform:translate3d(14px, 124vh, 0); }
-  }
-  .mp-home-bill i{
-    display:block; font-style:normal; line-height:1;
-    animation:mp-home-spin 3.2s ease-in-out infinite;
-  }
-  @keyframes mp-home-spin{
-    0%,100%{ transform:rotate(-16deg); }
-    50%{ transform:rotate(16deg); }
+  @keyframes mp-home-bob{
+    0%,100%{ transform:translateY(0); }
+    50%{ transform:translateY(-10px); }
   }
 
-  .mp-home-inner{ position:relative; display:flex; flex-direction:column; align-items:center; gap:18px; }
+  /* 그림이 들어가는 칸. 폭에 맞춰 높이가 따라오고, 화면이 짧으면 높이 쪽이 먼저 막는다. */
+  .mp-home-stage{
+    position:relative; width:min(356px, 94vw); max-height:54vh; aspect-ratio:330 / 356;
+  }
+  .mp-home-art{ position:absolute; inset:0; width:100%; height:100%; }
 
-  /* 플래카드. 양 끝을 줄로 매단 모양이라 가운데가 살짝 처지고 천천히 흔들린다. */
-  .mp-home-banner{
-    position:relative; width:min(300px, 86vw);
-    padding:22px 18px 24px; border-radius:6px;
-    background:linear-gradient(175deg, #E8262F 0%, #C3121B 100%);
-    box-shadow:0 14px 30px rgba(0,0,0,.34);
-    text-align:center; color:#FFFFFF;
-    transform-origin:top center;
-    animation:mp-home-sway 4.4s ease-in-out infinite;
+  /* 복권 세 장이 둥둥 뜬다. 바깥 <g>가 자리를 잡고 안쪽 <g>가 움직인다 —
+     한 요소에 둘을 같이 주면 CSS 애니메이션이 자리 잡는 transform을 덮어쓴다. */
+  .mp-home-float{ animation:mp-home-floaty 4.2s ease-in-out infinite; }
+  @keyframes mp-home-floaty{
+    0%,100%{ transform:translateY(0) rotate(0deg); }
+    50%{ transform:translateY(-9px) rotate(3deg); }
   }
-  @keyframes mp-home-sway{
-    0%,100%{ transform:rotate(-1.1deg); }
-    50%{ transform:rotate(1.1deg); }
-  }
-  /* 양쪽 모서리에서 위로 뻗은 줄 */
-  .mp-home-rope{
-    position:absolute; top:-26px; width:2px; height:28px;
-    background:rgba(255,255,255,.5);
-  }
-  .mp-home-rope.l{ left:14px; transform:rotate(12deg); transform-origin:bottom; }
-  .mp-home-rope.r{ right:14px; transform:rotate(-12deg); transform-origin:bottom; }
-  /* 플래카드 안쪽 테두리 — 천에 박음질한 선처럼 보이게 한다 */
-  .mp-home-banner::after{
-    content:""; position:absolute; inset:7px; border:1px dashed rgba(255,255,255,.42);
-    border-radius:3px; pointer-events:none;
-  }
-  .mp-home-banner-sub{
-    font-size:.7rem; font-weight:800; letter-spacing:.22em;
-    color:rgba(255,255,255,.82); margin-bottom:6px;
-  }
-  .mp-home-banner-main{
-    font-size:1.65rem; font-weight:800; line-height:1.3; letter-spacing:-0.02em;
-    text-shadow:0 2px 6px rgba(0,0,0,.28);
+  .mp-home-twinkle{ animation:mp-home-sparkle 2.4s ease-in-out infinite; transform-origin:center; }
+  @keyframes mp-home-sparkle{
+    0%,100%{ opacity:.35; transform:scale(.75); }
+    50%{ opacity:1; transform:scale(1.15); }
   }
 
-  .mp-home-date{ font-size:.82rem; font-weight:700; color:rgba(255,255,255,.9); }
+  /* 노란 글씨에 검은 테두리. 그림자를 여덟 방향으로 깔아 테두리처럼 보이게 한다 —
+     -webkit-text-stroke는 글자 안쪽을 파고들어 획이 가늘어진다. */
+  .mp-home-ink{
+    color:#F7D23F; font-weight:800; letter-spacing:-0.02em;
+    text-shadow:
+      -2px -2px 0 #1F1F1F,  2px -2px 0 #1F1F1F,
+      -2px  2px 0 #1F1F1F,  2px  2px 0 #1F1F1F,
+       0   -2px 0 #1F1F1F,  0    2px 0 #1F1F1F,
+      -2px  0   0 #1F1F1F,  2px  0   0 #1F1F1F,
+       0    4px 0 rgba(31,31,31,.28);
+  }
+  /* "딱 한번만" — 오른쪽 위에 세로로. 한글은 세로쓰기에서 저절로 바로 선다. */
+  .mp-home-once{
+    position:absolute; top:2%; right:1%;
+    writing-mode:vertical-rl; font-size:1.5rem; line-height:1.18;
+  }
+  .mp-home-wish{ font-size:1.6rem; text-align:center; line-height:1.3; }
+
   .mp-home-enter{
-    font-size:.76rem; font-weight:600; color:#FFFFFF;
+    font-size:.76rem; font-weight:700; color:#41584F;
     animation:mp-home-breathe 2.6s ease-in-out infinite;
   }
   @keyframes mp-home-breathe{ 0%,100%{ opacity:.5; } 50%{ opacity:1; } }
 
   /* 아래쪽 작은 버튼 셋. 홈에서만 쓰는 자리라 머리글에서는 뺐다. */
   .mp-home-bottom{
-    position:absolute; left:0; right:0; bottom:calc(22px + env(safe-area-inset-bottom));
-    display:flex; flex-direction:column; align-items:center; gap:10px; padding:0 16px;
+    position:absolute; left:0; right:0; bottom:calc(20px + env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; align-items:center; gap:9px; padding:0 16px;
   }
   .mp-home-actions{ display:flex; justify-content:center; gap:8px; }
   /* 개인 탭이 잠겨 있으면 내보내기·가져오기가 숨는다. 버튼만 조용히 사라지면
      고장난 것처럼 보이므로, 왜 없는지와 어디서 푸는지를 같이 적는다. */
   .mp-home-lock{
-    display:flex; flex-direction:column; align-items:center; gap:8px;
-    text-align:center;
+    display:flex; flex-direction:column; align-items:center; gap:7px; text-align:center;
   }
   .mp-home-lock[hidden]{ display:none; }
-  .mp-home-lock-text{
-    font-size:.72rem; line-height:1.4; color:rgba(255,255,255,.72);
-  }
+  .mp-home-lock-text{ font-size:.72rem; line-height:1.4; color:#41584F; font-weight:600; }
   .mp-home-btn{
     font-family:var(--font-ui); font-size:.74rem; font-weight:700;
     padding:7px 13px; border-radius:999px; cursor:pointer;
-    color:rgba(255,255,255,.92); background:rgba(255,255,255,.12);
-    border:1px solid rgba(255,255,255,.26);
+    color:#1F2A28; background:rgba(255,255,255,.78);
+    border:1.5px solid rgba(31,31,31,.45);
   }
   .mp-home-btn[hidden]{ display:none; }
 
@@ -1020,7 +1010,6 @@
   <header class="mp-header" id="mp-header">
     <div class="mp-date" id="mp-headerdate"></div>
     <div class="mp-header-actions">
-      <button class="mp-reset-btn" id="mp-home-btn" data-action="go-home" type="button">홈</button>
       <button class="mp-reset-btn" id="mp-calc-btn" data-action="toggle-calculator" type="button">계산기</button>
       <button class="mp-reset-btn" id="mp-lf-btn" data-action="toggle-fixed-items" type="button">고정내역</button>
     </div>
@@ -1032,19 +1021,94 @@
   <div id="mp-fixed-panel"></div>
   <!-- 홈 화면. 앱을 열면 이것이 먼저 보이고, 누르면 가계부로 들어간다.
        동기화·내보내기·가져오기는 여기에만 둔다 — 자주 쓰는 동작이 아니라서
-       다섯 탭의 머리글을 차지할 이유가 없다. -->
+       다섯 탭의 머리글을 차지할 이유가 없다.
+       그림은 전부 인라인 SVG다. 바깥 이미지 파일을 쓰지 않는다. -->
   <section class="mp-home" id="mp-home" data-action="enter-app" hidden>
-    <div class="mp-home-sky" id="mp-home-sky" aria-hidden="true"></div>
-    <div class="mp-home-inner">
-      <div class="mp-home-banner">
-        <span class="mp-home-rope l"></span>
-        <span class="mp-home-rope r"></span>
-        <div class="mp-home-banner-sub" id="mp-home-year"></div>
-        <div class="mp-home-banner-main">로또 1등<br>당첨 기원</div>
-      </div>
-      <div class="mp-home-date" id="mp-home-date"></div>
-      <div class="mp-home-enter">화면을 누르면 가계부로 들어가요</div>
+    <span class="mp-home-bubble" style="width:64px;height:64px;top:8%;left:6%;"></span>
+    <span class="mp-home-bubble" style="width:34px;height:34px;top:22%;left:26%;animation-delay:-1.4s;"></span>
+    <span class="mp-home-bubble" style="width:88px;height:88px;top:58%;right:-14px;animation-delay:-2.6s;"></span>
+    <span class="mp-home-bubble" style="width:44px;height:44px;bottom:22%;left:10%;animation-delay:-3.8s;"></span>
+    <span class="mp-home-bubble" style="width:26px;height:26px;top:44%;left:3%;animation-delay:-0.8s;"></span>
+
+    <div class="mp-home-stage">
+      <svg class="mp-home-art" viewBox="0 0 330 356" aria-hidden="true">
+        <defs>
+          <!-- 한 사람을 한 번만 그려두고, 뒤의 흐린 그림자까지 같은 것을 가져다 쓴다. -->
+          <g id="mp-home-guy" stroke="#1F1F1F" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+            <!-- 스웨터 -->
+            <path d="M92 356 C92 298 118 274 165 274 C212 274 238 298 238 356 Z" fill="#8FBFCB"/>
+            <!-- 목 -->
+            <path d="M151 250 h28 v26 h-28 Z" fill="#F0CBAC"/>
+            <!-- 얼굴 -->
+            <ellipse cx="165" cy="198" rx="44" ry="50" fill="#F8DCC3"/>
+            <!-- 귀 -->
+            <circle cx="121" cy="202" r="8" fill="#F8DCC3"/>
+            <circle cx="209" cy="202" r="8" fill="#F8DCC3"/>
+            <!-- 머리카락 -->
+            <path d="M120 190 C118 148 139 128 165 128 C191 128 212 148 210 190
+                     C206 170 197 160 182 163 C166 166 149 156 139 167 C131 176 124 180 120 190 Z"
+                  fill="#1F1F1F" stroke="none"/>
+            <!-- 눈썹 -->
+            <path d="M139 183 q10 -7 21 -2" fill="none"/>
+            <path d="M170 181 q11 -5 21 2" fill="none"/>
+            <!-- 눈 -->
+            <path d="M141 197 q9 8 18 0" fill="none"/>
+            <path d="M171 197 q9 8 18 0" fill="none"/>
+            <!-- 볼 -->
+            <ellipse cx="133" cy="214" rx="10" ry="6" fill="#EE9D97" stroke="none"/>
+            <ellipse cx="197" cy="214" rx="10" ry="6" fill="#EE9D97" stroke="none"/>
+            <!-- 입 -->
+            <ellipse cx="165" cy="228" rx="13" ry="10" fill="#9B4843"/>
+            <!-- 들어올린 팔. 같은 선을 두 번 긋는다 — 굵은 검정이 테두리, 그 위에 옷 색. -->
+            <path d="M122 302 C96 276 82 234 98 194" fill="none" stroke="#1F1F1F" stroke-width="31"/>
+            <path d="M122 302 C96 276 82 234 98 194" fill="none" stroke="#8FBFCB" stroke-width="26"/>
+            <!-- 주먹과 세운 손가락 -->
+            <path d="M98 164 v-28" stroke="#1F1F1F" stroke-width="15"/>
+            <path d="M98 164 v-28" stroke="#F8DCC3" stroke-width="10"/>
+            <circle cx="99" cy="178" r="16" fill="#F8DCC3"/>
+          </g>
+
+          <!-- 복권 한 장. 세 군데에서 가져다 쓴다. -->
+          <g id="mp-home-ticket" stroke="#1F1F1F" stroke-width="2.4" stroke-linejoin="round">
+            <rect x="0" y="0" width="58" height="76" rx="4" fill="#FFFFFF"/>
+            <path d="M0 15 h58" />
+            <rect x="7" y="22" width="44" height="46" rx="2" fill="#F4F6F5"/>
+            <g stroke-width="1.5" opacity=".55">
+              <path d="M7 34 h44 M7 46 h44 M7 58 h44 M21 22 v46 M36 22 v46"/>
+            </g>
+            <g fill="#E8584C" stroke="none">
+              <circle cx="14" cy="28" r="3"/><circle cx="43" cy="40" r="3"/><circle cx="28" cy="52" r="3"/>
+            </g>
+          </g>
+
+          <!-- 반짝이 -->
+          <g id="mp-home-star" stroke="#1F1F1F" stroke-width="1.6" stroke-linejoin="round">
+            <path d="M0 -9 L2.4 -2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4 -2.4 Z" fill="#F7D23F"/>
+          </g>
+        </defs>
+
+        <!-- 뒤에 선 흐린 사람 -->
+        <g opacity=".26"><use href="#mp-home-guy" transform="translate(-46 -50) scale(1.08)" transform-origin="165 198"/></g>
+        <!-- 앞사람 -->
+        <use href="#mp-home-guy"/>
+
+        <!-- 떠 있는 복권 세 장 -->
+        <g transform="translate(16 78) rotate(-16)"><g class="mp-home-float"><use href="#mp-home-ticket"/></g></g>
+        <g transform="translate(6 206) rotate(10)"><g class="mp-home-float" style="animation-delay:-1.6s;"><use href="#mp-home-ticket"/></g></g>
+        <g transform="translate(258 168) rotate(14)"><g class="mp-home-float" style="animation-delay:-3s;"><use href="#mp-home-ticket"/></g></g>
+
+        <!-- 반짝이 -->
+        <g class="mp-home-twinkle" transform="translate(92 176)"><use href="#mp-home-star"/></g>
+        <g class="mp-home-twinkle" style="animation-delay:-.9s;" transform="translate(252 122) scale(1.3)"><use href="#mp-home-star"/></g>
+        <g class="mp-home-twinkle" style="animation-delay:-1.7s;" transform="translate(246 254) scale(.85)"><use href="#mp-home-star"/></g>
+        <g class="mp-home-twinkle" style="animation-delay:-2.2s;" transform="translate(78 292) scale(.7)"><use href="#mp-home-star"/></g>
+      </svg>
+      <div class="mp-home-ink mp-home-once">딱 한번만</div>
     </div>
+
+    <div class="mp-home-ink mp-home-wish">복권당첨되게 해주세요</div>
+    <div class="mp-home-enter">화면을 누르면 가계부로 들어가요</div>
+
     <div class="mp-home-bottom">
       <div class="mp-home-lock" id="mp-home-lock" hidden>
         <span class="mp-home-lock-text">🔒 개인 탭이 잠겨 있어요<br>잠금을 풀면 내보내기·가져오기를 쓸 수 있어요</span>
@@ -1057,6 +1121,7 @@
       </div>
     </div>
   </section>
+
   <main class="mp-main" id="mp-main"></main>
   <nav class="mp-tabbar">
     <button class="mp-tab" data-tab="personal">
@@ -3102,10 +3167,6 @@
     var home = document.getElementById("mp-home");
     if(!home) return;
     home.hidden = !uiFlags.homeShowing;
-    // 머리글의 '홈'은 홈이 떠 있을 때 숨긴다. 안내 화면에서도 숨긴다 — 그 화면에
-    // 되살리는 길이 있는데 홈이 덮어 버리면 안 된다.
-    var homeBtn = document.getElementById("mp-home-btn");
-    if(homeBtn) homeBtn.hidden = uiFlags.homeShowing || errorScreenShowing;
     if(!uiFlags.homeShowing) return;
     var dateEl = document.getElementById("mp-home-date");
     if(dateEl){
@@ -3114,35 +3175,6 @@
     // 플래카드 작은 글씨는 올해다. 날짜 줄과 겹치지 않게 해만 적는다.
     var yearEl = document.getElementById("mp-home-year");
     if(yearEl) yearEl.textContent = todayISO.slice(0, 4) + "년";
-  }
-
-  // 하늘에서 떨어지는 돈. 한 번만 만들고 CSS 애니메이션에 맡긴다 —
-  // 매 프레임 자바스크립트로 움직이면 아이폰에서 버거워진다.
-  //
-  // 지폐마다 가로 자리·크기·속도·시작 시각을 조금씩 다르게 줘야 비처럼 보인다.
-  // 시작 시각을 음수로 주면 앱을 연 순간부터 이미 떨어지는 중인 것들이 있다 —
-  // 안 그러면 처음 몇 초 동안 하늘이 비어 있다.
-  var HOME_BILLS = 14;
-  function buildHomeSky(){
-    var sky = document.getElementById("mp-home-sky");
-    if(!sky || sky.childElementCount) return;
-    var faces = ["💵", "💸", "🪙", "💰"];
-    var html = "";
-    for(var i = 0; i < HOME_BILLS; i++){
-      // 가로로 고르게 펴고 칸 안에서만 흔든다. 오른쪽 끝에 몰리면 가로 스크롤이 생긴다.
-      var left = Math.round((i + 0.5) * (84 / HOME_BILLS) + (i % 3) * 2);
-      var size = 15 + (i % 4) * 5;
-      var dur = 7 + (i % 5) * 1.6;
-      var delay = -(i * 1.37) % dur;
-      html += '<span class="mp-home-bill" style="' +
-        'left:' + left + '%;' +
-        'font-size:' + size + 'px;' +
-        'animation-duration:' + dur.toFixed(2) + 's;' +
-        'animation-delay:' + delay.toFixed(2) + 's;">' +
-        '<i style="animation-duration:' + (2.4 + (i % 4) * 0.7).toFixed(2) + 's;">' +
-        faces[i % faces.length] + '</i></span>';
-    }
-    sky.innerHTML = html;
   }
 
   function syncBackupButtonsHidden(){
@@ -3760,6 +3792,18 @@
       var hideLfBtn = FIXED_ITEM_TABS.indexOf(state.activeTab) < 0 || onPersonalLockScreen();
       lfBtn.hidden = hideLfBtn;
       if(hideLfBtn && uiFlags.showFixedItems) uiFlags.showFixedItems = false;
+    }
+    // 잠금 화면에서는 계산기도 숨긴다. 비밀번호를 풀고 들어가야 계산기·고정내역이 보인다
+    // (2026-11-30 사용자가 정함). 고정내역은 바로 위에서 이미 같은 이유로 숨긴다.
+    var calcBtn = document.getElementById("mp-calc-btn");
+    if(calcBtn){
+      var hideCalcBtn = onPersonalLockScreen();
+      calcBtn.hidden = hideCalcBtn;
+      // 열어둔 채로 잠금 화면에 오면 계산기가 그 위에 떠 있게 된다. 같이 닫는다.
+      if(hideCalcBtn && uiFlags.showCalculator){
+        uiFlags.showCalculator = false;
+        renderCalculatorPanel();
+      }
     }
     syncBackupButtonsHidden();
     syncHomeVisibility();
@@ -4713,16 +4757,6 @@
       }
       render();
       focusPersonalLockInput();
-      return;
-    }
-    if(action === "go-home"){
-      // 치던 값을 먼저 저장한다. 탭을 옮길 때와 같다 — 이걸 빼면 숫자를 고치다
-      // 홈을 누른 순간 그 값이 사라진다.
-      commitPendingAll();
-      saveState();
-      uiFlags.homeShowing = true;
-      syncBackupButtonsHidden();
-      syncHomeVisibility();
       return;
     }
     if(action === "toggle-sync-panel"){
@@ -6068,9 +6102,6 @@
       });
   }
 
-  // 떨어지는 돈은 한 번만 만든다. render()마다 만들면 그릴 때마다 애니메이션이 처음부터
-  // 다시 시작해서 뚝뚝 끊겨 보인다.
-  buildHomeSky();
   render();
   if(pendingTrashPurgeNotice){
     showNotice("휴지통에서 " + TRASH_KEEP_DAYS + "일 지난 " + pendingTrashPurgeNotice + "건을 영영 지웠어요.");
