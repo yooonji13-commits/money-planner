@@ -987,13 +987,6 @@
     display:flex; flex-direction:column; align-items:center; gap:9px; padding:0 16px;
   }
   .mp-home-actions{ display:flex; justify-content:center; gap:8px; }
-  /* 개인 탭이 잠겨 있으면 내보내기·가져오기가 숨는다. 버튼만 조용히 사라지면
-     고장난 것처럼 보이므로, 왜 없는지와 어디서 푸는지를 같이 적는다. */
-  .mp-home-lock{
-    display:flex; flex-direction:column; align-items:center; gap:7px; text-align:center;
-  }
-  .mp-home-lock[hidden]{ display:none; }
-  .mp-home-lock-text{ font-size:.72rem; line-height:1.4; color:#41584F; font-weight:600; }
   .mp-home-btn{
     font-family:var(--font-ui); font-size:.74rem; font-weight:700;
     padding:7px 13px; border-radius:999px; cursor:pointer;
@@ -1110,10 +1103,6 @@
     <div class="mp-home-enter">화면을 누르면 가계부로 들어가요</div>
 
     <div class="mp-home-bottom">
-      <div class="mp-home-lock" id="mp-home-lock" hidden>
-        <span class="mp-home-lock-text">🔒 개인 탭이 잠겨 있어요<br>잠금을 풀면 내보내기·가져오기를 쓸 수 있어요</span>
-        <button class="mp-home-btn" data-action="home-unlock" type="button">잠금 풀기</button>
-      </div>
       <div class="mp-home-actions">
         <button class="mp-home-btn" id="mp-home-sync" data-action="toggle-sync-panel" type="button">동기화</button>
         <button class="mp-home-btn" id="mp-home-export" data-action="export-data" type="button">내보내기</button>
@@ -1747,11 +1736,6 @@
       // 버튼을 숨기고 열려 있던 패널도 닫는다.
       var lfBtnErr = document.getElementById("mp-lf-btn");
       if(lfBtnErr) lfBtnErr.hidden = true;
-      // 이 화면이 떠 있는 동안은 잠겨 있어도 가져오기를 열어둔다(importUnlocked 주석 참고).
-      // 헤더의 내보내기는 그대로 막히고, 아래 안내 화면 안의 내보내기(export-storage-raw)가
-      // 원문을 살려준다.
-      errorScreenShowing = true;
-      syncBackupButtonsHidden();
       // 홈이 이 화면을 덮으면 되살릴 길이 가려진다. 홈을 내리고 그 아래를 보여준다.
       if(uiFlags) uiFlags.homeShowing = false;
       syncHomeVisibility();
@@ -1776,9 +1760,6 @@
       return true;
     }catch(e){
       // 안내 화면조차 못 그렸다. false를 돌려주면 부른 쪽이 다른 길로 안내한다.
-      // 화면이 실제로 뜨지 않았으므로 깃발도 내린다 — 세워둔 채로 두면 안내 화면이 없는데도
-      // 잠금이 풀린 것처럼 가져오기가 열린다.
-      errorScreenShowing = false;
       return false;
     }finally{
       renderingErrorScreen = false;
@@ -3128,8 +3109,8 @@
   // 개인 탭에서 비밀번호를 아직 안 푼 상태(잠금 화면)인지.
   // "잠긴 동안" — 이 기기에 비밀번호가 걸려 있고 아직 풀지 않은 동안. 어느 탭에 있든 참이다.
   // 개인 탭을 벗어나면 personalUnlocked가 다시 false가 되므로, 다른 탭에서도 계속 잠긴 상태다.
-  // 아래 onPersonalLockScreen()은 "지금 잠금 화면이 떠 있는가"라는 더 좁은 물음이다. 내보내기·
-  // 가져오기 차단에 좁은 쪽을 쓰면 탭 하나만 눌러 나간 뒤 그대로 내보낼 수 있어 막는 뜻이 없다.
+  // 아래 onPersonalLockScreen()은 "지금 잠금 화면이 떠 있는가"라는 더 좁은 물음이다.
+  // 잠금 화면에서만 숨기는 것(계산기·고정내역 버튼)에 그 좁은 쪽을 쓴다.
   function personalLocked(){
     return !!getPersonalPasswordHash() && !personalUnlocked;
   }
@@ -3138,24 +3119,17 @@
     return state.activeTab === "personal" && personalLocked();
   }
 
-  // 잠긴 동안에는 내보내기·가져오기 버튼을 숨긴다. 잠금 화면에서 내보내기를 누르면 개인 탭
-  // 내용까지 파일로 다 나가기 때문이다. 동기화와 계산기는 막지 않는다 — 새 기기에서는 연결부터
-  // 해야 하는 경우가 있어서다.
+  // **내보내기·가져오기는 잠금과 상관없이 늘 쓸 수 있다**(2026-11-30 사용자가 정함).
   //
-  // 안내 화면은 유일한 예외로, 잠겨 있어도 되살릴 길을 열어둔다. 그 화면에서는 잠금 화면이
-  // 나올 자리가 없어 비밀번호를 풀 방법이 없다. 가져오기까지 막으면 백업 파일로 되살릴 길이
-  // 사라져, 기기 데이터를 통째로 지우는 것 말고는 방법이 없다. 가져오기는 파일을 집어넣는
-  // 동작이라 개인 탭 내용이 밖으로 나가지 않으므로, 잠금이 실제로 막아야 하는 것을 약하게
-  // 만들지 않는다.
+  // 예전에는 잠긴 동안 둘 다 막았다. 잠금 화면에서 내보내면 개인 탭 내용까지 파일로 다
+  // 나가기 때문이었다. 지금은 막지 않는다 — **개인 탭 잠금은 "화면에서 안 보이게 하는 것"까지만**
+  // 지킨다. 폰을 손에 쥔 사람은 비밀번호 없이도 가계부 전체를 파일로 꺼낼 수 있다.
+  // 이것은 사용자가 알고 정한 것이다. 되돌리려면 이 주석과 아래 syncBackupButtonsHidden()
+  // 자리를 되살리면 된다.
   //
-  // 안내 화면이 뜨는 길은 두 가지다: 저장된 원문을 읽지 못한 경우(storageUnreadable)와,
-  // 그리기가 예외로 실패한 경우. 예전에는 앞의 것만 예외로 봐서, 그리기가 실패하고 비밀번호가
-  // 걸린 기기는 가져오기도 막히고 잠금도 풀 수 없는 막다른 골목에 빠졌다. 그래서 "안내 화면이
-  // 떠 있는지"를 기준으로 삼는다.
-  var errorScreenShowing = false;
-  function importUnlocked(){
-    return !personalLocked() || errorScreenShowing;
-  }
+  // 백업을 막아서 생기던 막다른 골목도 같이 사라졌다. 예전에는 화면이 깨진 데다 비밀번호까지
+  // 걸려 있으면 잠금을 풀 자리가 없어 되살릴 길도 없었고, 그래서 안내 화면에만 예외를 뒀다.
+  // 이제는 예외 자체가 필요 없다.
   // ---------- 홈 화면 ----------
   //
   // 앱을 열면 홈부터 보인다. 화면을 누르면 가계부로 들어가고, 머리글의 '홈'으로 돌아온다.
@@ -3175,27 +3149,6 @@
     // 플래카드 작은 글씨는 올해다. 날짜 줄과 겹치지 않게 해만 적는다.
     var yearEl = document.getElementById("mp-home-year");
     if(yearEl) yearEl.textContent = todayISO.slice(0, 4) + "년";
-  }
-
-  function syncBackupButtonsHidden(){
-    // 내보내기는 내용이 밖으로 나가는 동작이라 잠긴 동안에는 예외 없이 막는다. 안내 화면에는
-    // 원문을 그대로 내려받는 자체 내보내기(export-storage-raw)가 있어 되살릴 길은 남는다.
-    // 같은 버튼이 홈에도 있다. **두 자리 모두 숨겨야** 잠금이 뜻을 가진다 —
-    // 한쪽만 숨기면 다른 쪽으로 그대로 내보낼 수 있다.
-    var expHidden = personalLocked();
-    var impHidden = !importUnlocked();
-    ["mp-export-btn", "mp-home-export"].forEach(function(id){
-      var b = document.getElementById(id);
-      if(b) b.hidden = expHidden;
-    });
-    ["mp-import-btn", "mp-home-import"].forEach(function(id){
-      var b = document.getElementById(id);
-      if(b) b.hidden = impHidden;
-    });
-    // 홈에서는 이 둘이 사라지면 그 자리가 텅 빈다. 왜 없는지 적어 주고 푸는 길을 낸다.
-    // 안내 화면이 떠 있는 동안은 가져오기가 열려 있으므로 안내 줄도 필요 없다.
-    var lockRow = document.getElementById("mp-home-lock");
-    if(lockRow) lockRow.hidden = !personalLocked() || errorScreenShowing;
   }
 
   function sha256Hex(text){
@@ -3777,9 +3730,6 @@
   }
 
   function drawApp(){
-    // 정상적으로 가계부를 그리기 시작했으니 안내 화면은 더 떠 있지 않다. 여기서 내려야
-    // 잠긴 상태의 가져오기 예외가 안내 화면에만 걸린다(importUnlocked 주석 참고).
-    errorScreenShowing = false;
     headerDate.textContent = new Date().toLocaleDateString("ko-KR", { year:"numeric", month:"long", day:"numeric", weekday:"short" });
     main.classList.toggle("mp-util-tight-top", state.activeTab === "utility");
     document.querySelectorAll(".mp-tab").forEach(function(btn){
@@ -3805,7 +3755,6 @@
         renderCalculatorPanel();
       }
     }
-    syncBackupButtonsHidden();
     syncHomeVisibility();
     // 고정내역은 탭마다 목록이 다르므로, 열려있는 동안 탭/데이터가 바뀌면 다시 그린다.
     // 단, 그 안의 입력칸을 쓰고 있는 중이면 건드리지 않는다(포커스가 빠지기 때문).
@@ -4745,20 +4694,6 @@
       syncHomeVisibility();
       return;
     }
-    // 홈의 '잠금 풀기'. 개인 탭으로 들어가면 잠금 화면이 뜨고, 거기서 비밀번호를 넣는다.
-    // 탭을 옮기는 절차는 탭바를 누를 때와 똑같이 밟는다 — 보고 있던 달 기억까지 같다.
-    if(action === "home-unlock"){
-      uiFlags.homeShowing = false;
-      if(state.activeTab !== "personal"){
-        commitPendingAll();
-        if(MONTH_TABS.indexOf(state.activeTab) >= 0) state.monthByTab[state.activeTab] = state.currentMonth;
-        state.activeTab = "personal";
-        saveState();
-      }
-      render();
-      focusPersonalLockInput();
-      return;
-    }
     if(action === "toggle-sync-panel"){
       uiFlags.showSync = !uiFlags.showSync;
       uiFlags.syncJoinError = "";
@@ -4857,22 +4792,17 @@
     }
 
     if(action === "export-data"){
-      // 버튼은 이미 숨겨두지만, 잠긴 동안에는 눌려도 나가지 않게 여기서도 한 번 더 막는다.
-      if(personalLocked()){ showNotice("개인 탭 비밀번호를 푼 뒤에 내보낼 수 있어요."); return; }
+      // 잠겨 있어도 내보낸다(위 "내보내기·가져오기는 잠금과 상관없이" 주석 참고).
       var exportStr = readStorage(STORAGE_KEY) || JSON.stringify(state);
       downloadBackupFile(exportStr);
       return;
     }
 
     // ========================================================================
-    // 안내 화면의 내보내기 — 개인 탭 잠금 차단의 "유일한 예외"
+    // 안내 화면의 내보내기
     //
-    // 뒤 작업에서 "개인 탭이 잠겨 있으면 내보내기를 막는다"는 규칙이 들어온다.
-    // 그 규칙을 이 경로(export-storage-raw)에는 걸지 않는다. 화면이 깨진 상황에서는
-    // 데이터를 살리는 것이 먼저이기 때문이다. 평상시 화면의 내보내기(위 export-data)에는
-    // 그 규칙을 그대로 적용한다. 예외는 여기 한 곳뿐이다.
-    //
-    // 또 하나: 이 내보내기는 화면 그리기 결과나 state에 기대지 않는다. 그리기가 실패한
+    // 평상시 화면의 내보내기(위 export-data)와 **다른 길**이다. 이 내보내기는 화면 그리기
+    // 결과나 state에 기대지 않는다. 그리기가 실패한
     // 상태에서도 기기에 저장된 원문(읽을 수 없을 때 따로 보관해 둔 원문이 있으면 그것)을
     // 그대로 내려받는다.
     // ========================================================================
@@ -4901,8 +4831,6 @@
     }
 
     if(action === "trigger-import"){
-      // 안내 화면에서는 잠금을 풀 방법이 없으므로 가져오기를 열어둔다(위 importUnlocked 주석).
-      if(!importUnlocked()){ showNotice("개인 탭 비밀번호를 푼 뒤에 가져올 수 있어요."); return; }
       var fileInput = document.getElementById("mp-import-input");
       if(fileInput) fileInput.click();
       return;
