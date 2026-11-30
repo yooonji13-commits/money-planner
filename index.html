@@ -871,11 +871,15 @@
     width:4px; height:4px; border-radius:50%; background:var(--accent);
   }
   .mp-tab svg{ width:21px; height:21px; }
-  /* 🤑 탭의 아이콘은 그림(svg)이 아니라 글자(이모지)라서 위의 svg 규칙이 닿지 않는다.
-     다른 탭 아이콘과 같은 크기로 보이게 글자 크기로 맞춘다. */
-  .mp-tab-emoji{ font-size:20px; line-height:1; }
+  /* HOME 탭. 그림 없이 글자만 HO / ME 두 줄로 쌓는다.
+     .mp-tab-icon은 24px 높이의 flex 상자다 — 세로로 세우고 두 줄이 그 안에 들어가도록
+     글자와 줄간격을 줄인다. 색은 .mp-tab에서 물려받아 켜지면 같이 파래진다. */
+  .mp-tab-home{
+    flex-direction:column; justify-content:center;
+    font-size:.62rem; font-weight:800; line-height:1.08; letter-spacing:.06em;
+  }
 
-  /* 🤑 탭 화면. 개인 탭 잠금 화면(.mp-lock-screen)처럼 가운데로 모아 세로로 쌓는다.
+  /* HOME 탭 화면. 개인 탭 잠금 화면(.mp-lock-screen)처럼 가운데로 모아 세로로 쌓는다.
      폭을 280px로 묶는 것도 거기와 같다 — 넓은 화면에서 버튼이 길게 늘어지지 않게. */
   .mp-tools-screen{ display:flex; flex-direction:column; align-items:center; gap:10px; padding:28px 20px; }
   .mp-tools-list{ display:flex; flex-direction:column; gap:10px; width:100%; max-width:280px; margin-top:4px; }
@@ -947,10 +951,12 @@
     <!-- 동기화·내보내기·가져오기를 모아 둔 탭. 다른 다섯과 똑같은 탭이다 — 켜지면 점이
          찍히고, 누르면 탭 전환 절차를 그대로 밟는다. 달을 오가지 않고(MONTH_TABS에 없다)
          고정내역도 없다(FIXED_ITEM_TABS에 없다).
-         이름 대신 아이콘만 둔다(2026-11-30 사용자가 정함). 글자가 없어도 아이콘 줄은 다른
-         탭과 같은 높이에 온다 — .mp-tab이 위에서부터 쌓는 세로 상자이기 때문이다. -->
+         이 탭만 그림 없이 글자 HOME을 HO / ME 두 줄로 쌓아 둔다(2026-11-30 사용자가 정함).
+         다른 탭의 '아이콘 + 이름'이 차지하는 높이와 비슷해져서 줄이 어긋나 보이지 않는다.
+         br이 아니라 span 둘로 나눈 것은 .mp-tab-icon이 flex 상자라 br이 줄을 못 바꾸기
+         때문이다. -->
     <button class="mp-tab" data-tab="tools" title="동기화·내보내기·가져오기" aria-label="동기화·내보내기·가져오기">
-      <span class="mp-tab-icon mp-tab-emoji">🤑</span>
+      <span class="mp-tab-icon mp-tab-home"><span>HO</span><span>ME</span></span>
     </button>
     <button class="mp-tab" data-tab="personal">
       <span class="mp-tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/></svg></span>
@@ -3584,7 +3590,7 @@
     if(state.activeTab === "utility") centerUtilityChart();
   }
 
-  // ---------- 🤑 탭 ----------
+  // ---------- HOME 탭 ----------
   //
   // 동기화·내보내기·가져오기만 있는 탭. 돈 숫자를 다루지 않으므로 입력칸이 없고,
   // 누르면 각자의 창이 뜨거나 파일 고르는 창이 열린다(처리는 모두 기존 data-action 그대로).
