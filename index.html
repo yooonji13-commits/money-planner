@@ -871,14 +871,6 @@
     width:4px; height:4px; border-radius:50%; background:var(--accent);
   }
   .mp-tab svg{ width:21px; height:21px; }
-  /* HOME 탭. 그림 없이 글자만 HO / ME 두 줄로 쌓는다.
-     .mp-tab-icon은 24px 높이의 flex 상자다 — 세로로 세우고 두 줄이 그 안에 들어가도록
-     글자와 줄간격을 줄인다. 색은 .mp-tab에서 물려받아 켜지면 같이 파래진다. */
-  .mp-tab-home{
-    flex-direction:column; justify-content:center;
-    font-size:.62rem; font-weight:800; line-height:1.08; letter-spacing:.06em;
-  }
-
   /* HOME 탭 화면. 개인 탭 잠금 화면(.mp-lock-screen)처럼 가운데로 모아 세로로 쌓는다.
      폭을 280px로 묶는 것도 거기와 같다 — 넓은 화면에서 버튼이 길게 늘어지지 않게. */
   .mp-tools-screen{ display:flex; flex-direction:column; align-items:center; gap:10px; padding:28px 20px; }
@@ -952,11 +944,12 @@
          찍히고, 누르면 탭 전환 절차를 그대로 밟는다. 달을 오가지 않고(MONTH_TABS에 없다)
          고정내역도 없다(FIXED_ITEM_TABS에 없다).
          이 탭만 그림 없이 글자 HOME을 HO / ME 두 줄로 쌓아 둔다(2026-11-30 사용자가 정함).
-         다른 탭의 '아이콘 + 이름'이 차지하는 높이와 비슷해져서 줄이 어긋나 보이지 않는다.
-         br이 아니라 span 둘로 나눈 것은 .mp-tab-icon이 flex 상자라 br이 줄을 못 바꾸기
-         때문이다. -->
+         **HO를 그림 자리에, ME를 이름 자리에** 넣는다 — 둘 다 다른 다섯 탭이 쓰는 바로 그
+         자리라서, 글자 크기도 두 줄의 높이도 저절로 다섯 탭과 똑같아진다. 그래서 이 탭에만
+         따로 주는 CSS가 하나도 없다. **전용 규칙을 더하는 순간 다시 어긋난다.** -->
     <button class="mp-tab" data-tab="tools" title="동기화·내보내기·가져오기" aria-label="동기화·내보내기·가져오기">
-      <span class="mp-tab-icon mp-tab-home"><span>HO</span><span>ME</span></span>
+      <span class="mp-tab-icon">HO</span>
+      ME
     </button>
     <button class="mp-tab" data-tab="personal">
       <span class="mp-tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/></svg></span>
